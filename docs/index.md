@@ -1,6 +1,8 @@
 ## Prerequisite
 
-CleverAge/ProcessBundle must be [installed](https://github.com/cleverage/process-bundle/blob/main/docs/01-quick_start.md#installation).
+PHP 8.3 or later and Symfony 7.4 or 8.x are required.
+
+CleverAge/ProcessBundle 6 must be [installed](https://github.com/cleverage/process-bundle/blob/main/docs/01-quick_start.md#installation).
 
 ## Installation
 
@@ -28,7 +30,7 @@ The bundle has no semantic configuration. To use the cache tasks, declare at lea
 `adapter` option of the tasks.
 
 The tasks are registered as services (non-shared) and are used in your processes by their code, `cache_get` and
-`cache_set` (e.g. `task: cache_get`, requires `cleverage/process-bundle` 5.4 or later, see its
+`cache_set` (e.g. `task: cache_get`, see the
 [task definition](https://github.com/cleverage/process-bundle/blob/main/docs/reference/02-task_definition.md)).
 Referencing them by their class name (`service: '@CleverAge\CacheProcessBundle\Task\GetTask'`) is deprecated since
 `cleverage/process-bundle` 5.4.
@@ -82,7 +84,7 @@ class DeleteTask extends AbstractCacheTask
 }
 ```
 
-Its code is given by the `#[AsTask]` attribute (`cleverage/process-bundle` 5.4 or later), prefixed to avoid conflicts
+Its code is given by the `#[AsTask]` attribute, prefixed to avoid conflicts
 with the codes of the bundles. With autoconfiguration, the task is also non-shared and logs in the
 `cleverage_process_task` channel. The registry is autowired by its class (since 2.3; before, pass
 `'@cleverage_cache_process.registry.adapter'` as argument), so the default `App\:` resource of a Symfony application is

@@ -68,10 +68,8 @@ final class TestKernel extends Kernel
             'php_errors' => ['log' => true],
             'validation' => ['email_validation_mode' => 'html5'],
         ]);
-        if (Kernel::VERSION_ID >= 70300) {
-            // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
-            $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
-        }
+        // Not setting it is deprecated since Symfony 7.3: its default value changes in 8.0
+        $container->extension('framework', ['property_info' => ['with_constructor_extractor' => true]]);
 
         $services = $container->services();
         $services->set('app.cache_adapter', Adapter::class)
@@ -90,27 +88,25 @@ final class TestKernel extends Kernel
         // Exposed to the tests
         $services->alias('test.adapter_registry', AdapterRegistry::class)->public();
 
-        // Tasks referenced by code (task: <code>): process-bundle 5.4 or later
-        if (class_exists(TaskRegistry::class)) {
-            $container->extension('clever_age_process', [
-                'configurations' => [
-                    'test.cache' => [
-                        'tasks' => [
-                            'get' => [
-                                'task' => 'cache_get',
-                                'options' => ['adapter' => 'app_tagged', 'key' => 'key'],
-                            ],
-                            'set' => [
-                                'task' => 'cache_set',
-                                'options' => ['adapter' => 'app_tagged', 'key' => 'key'],
-                            ],
+        // Tasks referenced by code (task: <code>)
+        $container->extension('cleverage_process', [
+            'configurations' => [
+                'test.cache' => [
+                    'tasks' => [
+                        'get' => [
+                            'task' => 'cache_get',
+                            'options' => ['adapter' => 'app_tagged', 'key' => 'key'],
+                        ],
+                        'set' => [
+                            'task' => 'cache_set',
+                            'options' => ['adapter' => 'app_tagged', 'key' => 'key'],
                         ],
                     ],
                 ],
-            ]);
-            $services->alias('test.task_registry', TaskRegistry::class)->public();
-            $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
-        }
+            ],
+        ]);
+        $services->alias('test.task_registry', TaskRegistry::class)->public();
+        $services->alias('test.process_configuration_registry', ProcessConfigurationRegistry::class)->public();
     }
 
     private function getRunDir(): string
