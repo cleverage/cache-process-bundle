@@ -32,12 +32,9 @@ The bundle has no semantic configuration. To use the cache tasks, declare at lea
 The tasks are registered as services (non-shared) and are used in your processes by their code, `cache_get` and
 `cache_set` (e.g. `task: cache_get`, see the
 [task definition](https://github.com/cleverage/process-bundle/blob/main/docs/reference/02-task_definition.md)).
-Referencing them by their class name (`service: '@CleverAge\CacheProcessBundle\Task\GetTask'`) is deprecated since
-`cleverage/process-bundle` 5.4.
 
-Their service id is their class name. Fetching them directly from the service container is deprecated since 2.3 (they
-will be private in 3.0); their former ids, `cleverage_cache_process.task.get` and `cleverage_cache_process.task.set`,
-are deprecated aliases since 2.3, removed in 3.0.
+Their service id is their class name. They are private services: they are only fetched by the task registry of
+`cleverage/process-bundle`, not directly from the service container.
 
 ```yaml
 # config/services.yaml
@@ -49,7 +46,8 @@ services:
             - { name: cleverage.cache.adapter, code: app }
 ```
 
-No option can be configured under `cleverage_cache_process`: a key there is ignored. Configuring one is deprecated since 2.3 (an `E_USER_DEPRECATED` error is triggered when the container is compiled), the keys will be rejected in 3.0.
+No option can be configured under `cleverage_cache_process`: a key there is rejected when the container is compiled
+(`Unrecognized option "foo" under "cleverage_cache_process"`).
 
 ## Custom cache tasks
 

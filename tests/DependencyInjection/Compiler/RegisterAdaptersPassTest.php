@@ -32,7 +32,7 @@ class RegisterAdaptersPassTest extends TestCase
 {
     public function testAdaptersWithACodeAreRegisteredInALocator(): void
     {
-        $container = $this->createContainer(['app.adapter' => 'adapter', 'app.other' => 'other'], withCode: true);
+        $container = $this->createContainer(['app.adapter' => 'adapter', 'app.other' => 'other']);
         $container->compile(true);
 
         /** @var AdapterRegistry $registry */
@@ -45,32 +45,60 @@ class RegisterAdaptersPassTest extends TestCase
         self::assertSame('other', $registry->getAdapter('other')->getCode());
     }
 
-    public function testAdaptersWithoutCodeAreAddedToTheRegistry(): void
+    public function testAdapterWithoutCodeFailsTheCompilation(): void
     {
-        $container = $this->createContainer(['app.adapter' => 'adapter', 'app.other' => 'other']);
+        $container = $this->createContainer([]);
+        $container->setDefinition('app.adapter', new Definition(Adapter::class))
+            ->addTag('cleverage.cache.adapter');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.adapter" cache adapter service ('.Adapter::class.') is tagged "cleverage.cache.adapter" without a "code" attribute: add the #[AsCacheAdapter(code: \'...\')] attribute to its class or the "code" attribute to its tag ({ name: cleverage.cache.adapter, code: ... }), the code returned by its getCode() method.');
+        $container->compile(true);
+    }
+
+    public function testPoolWithoutCodeFailsTheCompilation(): void
+    {
+        $container = $this->createContainer([]);
+        // A pool defined with "parent", as the FrameworkBundle pools: its class is the one of its parent
+        $container->setDefinition('app.pool_parent', new Definition(ArrayAdapter::class))
+            ->setAbstract(true);
+        $container->setDefinition('app.pool', new ChildDefinition('app.pool_parent'))
+            ->addTag('cleverage.cache.adapter');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.pool" cache pool ('.ArrayAdapter::class.') is tagged "cleverage.cache.adapter" without a "code" attribute: add the "code" attribute to its tag ({ name: cleverage.cache.adapter, code: ... }).');
+        $container->compile(true);
+    }
+
+    public function testAbstractAdapterWithoutCodeIsSkipped(): void
+    {
+        $container = $this->createContainer(['app.adapter' => 'adapter']);
+        // A parent definition, its children are registered with their own tags
+        $container->setDefinition('app.abstract_adapter', new Definition(Adapter::class))
+            ->setAbstract(true)
+            ->addTag('cleverage.cache.adapter');
         $container->compile(true);
 
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
+        /** @var AdapterRegistry $registry */
+        $registry = $container->get('cleverage_cache_process.registry.adapter');
+        self::assertSame(['adapter'], array_keys($registry->getAdapters()));
+    }
 
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            /** @var AdapterRegistry $registry */
-            $registry = $container->get('cleverage_cache_process.registry.adapter');
-        } finally {
-            restore_error_handler();
-        }
+    public function testAbstractAdapterWithACodeFailsTheCompilation(): void
+    {
+        $container = $this->createContainer([]);
+        $container->setDefinition('app.abstract_adapter', new Definition(Adapter::class))
+            ->setAbstract(true)
+            ->addTag('cleverage.cache.adapter', ['code' => 'adapter']);
 
-        self::assertCount(2, $deprecations);
-        self::assertSame('adapter', $registry->getAdapter('adapter')->getCode());
-        self::assertSame('other', $registry->getAdapter('other')->getCode());
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The "app.abstract_adapter" cache adapter service is abstract, it cannot be registered with the code "adapter": tag its child definitions instead.');
+        $container->compile(true);
     }
 
     public function testDuplicateCodeFailsTheCompilation(): void
     {
-        $container = $this->createContainer(['app.adapter' => 'adapter', 'app.adapter_duplicate' => 'adapter'], withCode: true);
+        $container = $this->createContainer(['app.adapter' => 'adapter', 'app.adapter_duplicate' => 'adapter']);
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The cache adapter code "adapter" is used by the "app.adapter" and "app.adapter_duplicate" services.');
@@ -183,7 +211,7 @@ class RegisterAdaptersPassTest extends TestCase
     /**
      * @param array<string, string> $adapters Codes of the adapters, indexed by service id
      */
-    private function createContainer(array $adapters, bool $withCode = false): ContainerBuilder
+    private function createContainer(array $adapters): ContainerBuilder
     {
         $container = new ContainerBuilder();
         $container->addCompilerPass(new RegisterAdaptersPass());
@@ -192,7 +220,7 @@ class RegisterAdaptersPassTest extends TestCase
         foreach ($adapters as $id => $code) {
             $container->setDefinition($id, new Definition(Adapter::class, [new Definition(ArrayAdapter::class), $code]))
                 ->setPublic(true)
-                ->addTag('cleverage.cache.adapter', $withCode ? ['code' => $code] : []);
+                ->addTag('cleverage.cache.adapter', ['code' => $code]);
         }
 
         return $container;

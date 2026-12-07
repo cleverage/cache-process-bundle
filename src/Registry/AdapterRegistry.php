@@ -24,57 +24,22 @@ use Symfony\Contracts\Service\ServiceProviderInterface;
  * The adapter services are fetched lazily from a service locator indexed by code (`code` attribute of the
  * `cleverage.cache.adapter` tag, or `#[AsCacheAdapter]`, see RegisterAdaptersPass): an adapter is only instantiated
  * when it is used.
- *
- * @final since 2.3
  */
-class AdapterRegistry
+final class AdapterRegistry
 {
     /**
-     * Adapters already fetched from the locator, and the ones registered with addAdapter() (deprecated).
+     * Adapters already fetched from the locator.
      *
      * @var array<string, AdapterInterface>
      */
     private array $adapters = [];
 
-    /** @var array<string, string|null> Service ids of the adapters registered with addAdapter(), indexed by code */
-    private array $serviceIds = [];
-
     /**
-     * @param ServiceProviderInterface<mixed>|null $locator Adapter services, checked when fetched
+     * @param ServiceProviderInterface<mixed> $locator Adapter services, checked when fetched
      */
     public function __construct(
-        private readonly ?ServiceProviderInterface $locator = null,
+        private readonly ServiceProviderInterface $locator,
     ) {
-    }
-
-    /**
-     * @param string|null $serviceId Id of the adapter service, used to identify the adapters with the same code
-     *
-     * @deprecated since 2.3, tag the adapter service with a "code" attribute or use #[AsCacheAdapter] instead
-     */
-    public function addAdapter(AdapterInterface $adapter, ?string $serviceId = null): void
-    {
-        $code = $adapter->getCode();
-        trigger_deprecation(
-            'cleverage/cache-process-bundle',
-            '2.3',
-            'Registering the cache adapter "%s" (%s) with "%s()" is deprecated, tag its service with a "code" attribute ({ name: cleverage.cache.adapter, code: %s }) or use the #[AsCacheAdapter] attribute instead, so that it is only instantiated when used. It will be required in 3.0.',
-            $code,
-            $adapter::class,
-            __METHOD__,
-            $code,
-        );
-        if ($this->hasAdapter($code)) {
-            $message = "Adapter {$code} is already defined";
-            $definedBy = $this->serviceIds[$code] ?? null;
-            if (null !== $definedBy && null !== $serviceId) {
-                $message .= " by service \"{$definedBy}\", cannot register service \"{$serviceId}\"";
-            }
-
-            throw new UnexpectedValueException($message);
-        }
-        $this->adapters[$code] = $adapter;
-        $this->serviceIds[$code] = $serviceId;
     }
 
     /**
@@ -84,7 +49,7 @@ class AdapterRegistry
      */
     public function getAdapters(): array
     {
-        foreach (array_keys($this->locator?->getProvidedServices() ?? []) as $code) {
+        foreach (array_keys($this->locator->getProvidedServices()) as $code) {
             $this->getAdapter((string) $code);
         }
 
@@ -99,7 +64,7 @@ class AdapterRegistry
         if (isset($this->adapters[$code])) {
             return $this->adapters[$code];
         }
-        if (!$this->locator?->has($code)) {
+        if (!$this->locator->has($code)) {
             throw new MissingAdapterException("Adapter {$code} is missing");
         }
 
@@ -116,6 +81,6 @@ class AdapterRegistry
 
     public function hasAdapter(string $code): bool
     {
-        return isset($this->adapters[$code]) || ($this->locator?->has($code) ?? false);
+        return isset($this->adapters[$code]) || $this->locator->has($code);
     }
 }
