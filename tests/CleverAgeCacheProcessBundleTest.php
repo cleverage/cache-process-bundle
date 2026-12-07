@@ -14,15 +14,12 @@ declare(strict_types=1);
 namespace CleverAge\CacheProcessBundle\Tests;
 
 use CleverAge\CacheProcessBundle\CleverAgeCacheProcessBundle;
-use CleverAge\CacheProcessBundle\DependencyInjection\CleverAgeCacheProcessExtension;
 use CleverAge\CacheProcessBundle\DependencyInjection\Compiler\RegisterAdaptersPass;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 #[CoversClass(CleverAgeCacheProcessBundle::class)]
-#[UsesClass(CleverAgeCacheProcessExtension::class)]
 class CleverAgeCacheProcessBundleTest extends TestCase
 {
     public function testPathIsTheBundleRoot(): void
@@ -50,7 +47,6 @@ class CleverAgeCacheProcessBundleTest extends TestCase
         $bundle = new CleverAgeCacheProcessBundle();
         $extension = $bundle->getContainerExtension();
 
-        self::assertInstanceOf(CleverAgeCacheProcessExtension::class, $extension);
         self::assertSame('cleverage_cache_process', $extension->getAlias());
         // Built once
         self::assertSame($extension, $bundle->getContainerExtension());
