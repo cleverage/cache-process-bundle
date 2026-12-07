@@ -28,7 +28,7 @@ services:
 Then define a process storing each line of the file, and another one reading a line by key:
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.catalog_cache_warmup:
             description: 'Store each line of the catalog CSV file in the catalog cache, indexed by sku'
