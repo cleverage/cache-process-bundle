@@ -127,12 +127,12 @@ Notes
   `AdapterInterface` of the bundle) is wrapped in an `Adapter` (`.cleverage_cache_process.adapter.<code>` service),
   instantiated with the pool when a task uses it; several codes on one pool share its items. The interface is checked
   from the class of the service (or of its `parent`): a tagged service implementing neither interface fails the container
-  compilation. A pool must be tagged with a `code`.
-* **Deprecated**: a service tagged without `code` is still registered, with `AdapterRegistry::addAdapter()`,
-  instantiated with the registry (deprecated since 2.3, the `code` will be required in 3.0). Two adapters with the same
-  code then throw an `UnexpectedValueException` giving the ids of both services
-  (`Adapter <code> is already defined by service "<id>", cannot register service "<id>"`) when the registry is
-  instantiated, i.e. the first time a cache task is used.
+  compilation.
+* The `code` is required: a service tagged without `code` fails the container compilation
+  (`The "<id>" cache adapter service (<class>) is tagged "cleverage.cache.adapter" without a "code" attribute: ...`, or
+  `The "<id>" cache pool (<class>) is tagged ...` for a Symfony cache pool),
+  except an abstract one (a parent definition, its children are registered with their own tags). An abstract service
+  tagged with a `code` fails the container compilation: tag its child definitions instead.
 * Using a code that is not registered throws a `CleverAge\CacheProcessBundle\Exception\MissingAdapterException`
   (`Adapter <code> is missing`) when the task is executed.
 * The lifetime of the items is the default lifetime of the decorated pool (`default_lifetime` of a FrameworkBundle

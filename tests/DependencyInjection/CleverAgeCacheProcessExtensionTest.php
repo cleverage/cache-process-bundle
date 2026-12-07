@@ -15,6 +15,7 @@ namespace CleverAge\CacheProcessBundle\Tests\DependencyInjection;
 
 use CleverAge\CacheProcessBundle\Attribute\AsCacheAdapter;
 use CleverAge\CacheProcessBundle\DependencyInjection\CleverAgeCacheProcessExtension;
+use CleverAge\CacheProcessBundle\DependencyInjection\Compiler\RegisterAdaptersPass;
 use CleverAge\CacheProcessBundle\DependencyInjection\Configuration;
 use CleverAge\CacheProcessBundle\Registry\AdapterRegistry;
 use CleverAge\CacheProcessBundle\Task\GetTask;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\DependencyInjection\Compiler\AttributeAutoconfigurationPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveChildDefinitionsPass;
 use Symfony\Component\DependencyInjection\Compiler\ResolveInstanceofConditionalsPass;
@@ -35,6 +37,7 @@ use Symfony\Component\Yaml\Yaml;
 #[CoversClass(CleverAgeCacheProcessExtension::class)]
 #[CoversClass(Configuration::class)]
 #[UsesClass(AdapterRegistry::class)]
+#[UsesClass(RegisterAdaptersPass::class)]
 #[CoversClass(AsCacheAdapter::class)]
 class CleverAgeCacheProcessExtensionTest extends TestCase
 {
@@ -98,6 +101,8 @@ class CleverAgeCacheProcessExtensionTest extends TestCase
     {
         $container = new ContainerBuilder();
         (new CleverAgeCacheProcessExtension())->load([], $container);
+        // Sets the locator of the registry, as in the kernel
+        $container->addCompilerPass(new RegisterAdaptersPass());
 
         $alias = $container->getAlias(AdapterRegistry::class);
         self::assertSame('cleverage_cache_process.registry.adapter', (string) $alias);
@@ -113,19 +118,19 @@ class CleverAgeCacheProcessExtensionTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, string, string}>
+     * @return iterable<string, array{class-string, string}>
      */
     public static function provideTasks(): iterable
     {
-        yield 'get' => [GetTask::class, 'cache_get', 'cleverage_cache_process.task.get'];
-        yield 'set' => [SetTask::class, 'cache_set', 'cleverage_cache_process.task.set'];
+        yield 'get' => [GetTask::class, 'cache_get'];
+        yield 'set' => [SetTask::class, 'cache_set'];
     }
 
     /**
      * @param class-string $class
      */
     #[DataProvider('provideTasks')]
-    public function testTaskIsRegistered(string $class, string $code, string $deprecatedId): void
+    public function testTaskIsRegistered(string $class, string $code): void
     {
         $container = new ContainerBuilder();
         (new CleverAgeCacheProcessExtension())->load([], $container);
@@ -137,37 +142,42 @@ class CleverAgeCacheProcessExtensionTest extends TestCase
         self::assertEquals([new Reference('cleverage_cache_process.registry.adapter')], $definition->getArguments());
         // Referenced by its code in the process configurations (task: <code>)
         self::assertSame([['code' => $code]], $definition->getTag('cleverage.task'));
-        // Public for the direct access from the service container, deprecated
-        self::assertTrue($definition->isPublic());
-        self::assertSame([['package' => 'cleverage/cache-process-bundle', 'version' => '2.3']], $definition->getTag('container.private'));
-
-        // Former id, deprecated
-        $alias = $container->getAlias($deprecatedId);
-        self::assertSame($class, (string) $alias);
-        self::assertFalse($alias->isPublic());
-        self::assertTrue($alias->isDeprecated());
-        self::assertSame(
-            ['package' => 'cleverage/cache-process-bundle', 'version' => '2.3', 'message' => 'The "'.$deprecatedId.'" service alias is deprecated, use the "'.$code.'" task code or the class name of the task instead. It will be removed in 3.0.'],
-            $alias->getDeprecation($deprecatedId)
-        );
+        // Private: fetched through the task registry only
+        self::assertFalse($definition->isPublic());
+        self::assertFalse($definition->hasTag('container.private'));
     }
 
-    public function testConfigurationKeysAreDeprecated(): void
+    public function testFormerTaskIdsAreRemoved(): void
     {
-        $deprecations = $this->collectDeprecations(static function (): void {
-            (new CleverAgeCacheProcessExtension())->load([[], ['foo' => true], ['bar' => 1, 'foo' => false]], new ContainerBuilder());
-        });
+        $container = new ContainerBuilder();
+        (new CleverAgeCacheProcessExtension())->load([], $container);
 
-        self::assertSame(['Since cleverage/cache-process-bundle 2.3: Configuring "cleverage_cache_process" is deprecated, the bundle has no configuration: the keys "foo", "bar" are ignored. They will be rejected in 3.0.'], $deprecations);
+        // The former ids, removed in 3.0
+        self::assertSame([], array_filter(
+            array_keys($container->getAliases()),
+            static fn (string $id): bool => str_starts_with($id, 'cleverage_cache_process.task.')
+        ));
     }
 
-    public function testNoDeprecationWithoutConfigurationKey(): void
+    public function testConfigurationKeysAreRejected(): void
     {
-        $deprecations = $this->collectDeprecations(static function (): void {
-            (new CleverAgeCacheProcessExtension())->load([[], []], new ContainerBuilder());
-        });
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('Unrecognized option "foo" under "cleverage_cache_process"');
 
-        self::assertSame([], $deprecations);
+        (new CleverAgeCacheProcessExtension())->load([[], ['foo' => true]], new ContainerBuilder());
+    }
+
+    public function testEmptyConfigurationIsAccepted(): void
+    {
+        $container = new ContainerBuilder();
+        (new CleverAgeCacheProcessExtension())->load([[], []], $container);
+
+        self::assertTrue($container->hasDefinition(GetTask::class));
+    }
+
+    public function testAlias(): void
+    {
+        self::assertSame('cleverage_cache_process', (new CleverAgeCacheProcessExtension())->getAlias());
     }
 
     public function testConfigurationHasNoOption(): void
@@ -176,28 +186,6 @@ class CleverAgeCacheProcessExtensionTest extends TestCase
 
         self::assertInstanceOf(Configuration::class, $configuration);
         self::assertSame('cleverage_cache_process', $configuration->getConfigTreeBuilder()->buildTree()->getName());
-    }
-
-    /**
-     * @param callable(): void $callback
-     *
-     * @return list<string>
-     */
-    private function collectDeprecations(callable $callback): array
-    {
-        $deprecations = [];
-        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
-            $deprecations[] = $errstr;
-
-            return true;
-        }, \E_USER_DEPRECATED);
-        try {
-            $callback();
-        } finally {
-            restore_error_handler();
-        }
-
-        return $deprecations;
     }
 }
 
