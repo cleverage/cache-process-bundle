@@ -23,6 +23,7 @@ use CleverAge\ProcessBundle\Model\ProcessState;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\DependencyInjection\ServiceLocator;
 use Symfony\Component\OptionsResolver\Exception\InvalidOptionsException;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -67,7 +68,7 @@ class AbstractCacheTaskTest extends TestCase
         $state->setContext([]);
         $state->setTaskConfiguration(new TaskConfiguration('custom', AbstractCacheTask::class, $options));
 
-        $task = new class(new AdapterRegistry()) extends AbstractCacheTask {
+        $task = new class(new AdapterRegistry(new ServiceLocator([]))) extends AbstractCacheTask {
             public function execute(ProcessState $state): void
             {
                 $state->setOutput($this->getMergedOptions($state));

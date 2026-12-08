@@ -25,19 +25,17 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
  *      key: string,
  *      on_miss: string
  * }
- *
- * @final since 2.3
  */
-class GetTask extends AbstractCacheTask
+final class GetTask extends AbstractCacheTask
 {
     /** Output null on a cache miss, as for an item stored with a null value */
-    public const ON_MISS_OUTPUT_NULL = 'output_null';
+    public const string ON_MISS_OUTPUT_NULL = 'output_null';
 
     /** Skip the item and send the input to the error outputs on a cache miss */
-    public const ON_MISS_SKIP = 'skip';
+    public const string ON_MISS_SKIP = 'skip';
 
     /** Throw an exception on a cache miss */
-    public const ON_MISS_FAIL = 'fail';
+    public const string ON_MISS_FAIL = 'fail';
 
     /**
      * @throws \Throwable

@@ -1,6 +1,19 @@
 Latest
 ------
 
+v3.0
+------
+
+### BC breaks
+* [#73](https://github.com/cleverage/cache-process-bundle/issues/73) Remove the code deprecated in 2.x: the tasks are private services and their `cleverage_cache_process.task.*` aliases are removed, a key under `cleverage_cache_process` is rejected, a service tagged `cleverage.cache.adapter` without `code` fails the container compilation, `AdapterRegistry::addAdapter()` is removed and the service locator is a required argument of the `AdapterRegistry` constructor, and `GetTask`, `SetTask`, `AdapterRegistry` and `CleverAgeCacheProcessBundle` are `final` (see `UPGRADE.md`). Update documentation and tests.
+* [#84](https://github.com/cleverage/cache-process-bundle/issues/84) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x and `cleverage/process-bundle` 6 are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
+
+### Changes
+* [#84](https://github.com/cleverage/cache-process-bundle/issues/84) Tests on PHPUnit 12.5 and 13 (PHPUnit 10 and 11 dropped), with the lowest dependencies on PHP 8.3 and 8.5.
+* [#87](https://github.com/cleverage/cache-process-bundle/issues/87) Support PHP 8.6: tests on PHP 8.6 (lowest dependencies, highest with Symfony 7.4 and 8.x), PHPStan and Rector on PHP 8.6, `symfony/polyfill-php86` is required so that the PHP 8.6 functions can be used on PHP 8.3 to 8.5, `symfony/dependency-injection` 7.4.17 or 8.1.5 is required (the former versions call `spl_object_hash()`, deprecated by PHP 8.6).
+* [#85](https://github.com/cleverage/cache-process-bundle/issues/85) Documentation: the root of the configuration of `cleverage/process-bundle` 6 is `cleverage_process` (cleverage/process-bundle#111), in the documentation and the bug report template.
+* [#86](https://github.com/cleverage/cache-process-bundle/issues/86) `CleverAgeCacheProcessBundle` extends `AbstractBundle`: the configuration tree (`configure()`, empty) and the loading of the services (`loadExtension()`) move from the internal `Configuration` and `CleverAgeCacheProcessExtension` classes, removed, to the bundle, and the service definitions are written in PHP (`config/services/*.php`, analysed by PHPStan, Rector and PHP-CS-Fixer) instead of YAML (cleverage/process-bundle#277). Same configuration root (`cleverage_cache_process`), same service ids and definitions. Update tests.
+
 v2.4
 ------
 

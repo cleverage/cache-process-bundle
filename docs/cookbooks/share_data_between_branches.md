@@ -19,7 +19,7 @@ services:
 Then define the process:
 
 ```yaml
-clever_age_process:
+cleverage_process:
     configurations:
         app.cache_share_data:
             description: 'Store items in a first branch, then read some of them in other branches'
