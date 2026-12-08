@@ -1,6 +1,9 @@
 Latest
 ------
 
+v3.0
+------
+
 ### BC breaks
 * [#73](https://github.com/cleverage/cache-process-bundle/issues/73) Remove the code deprecated in 2.x: the tasks are private services and their `cleverage_cache_process.task.*` aliases are removed, a key under `cleverage_cache_process` is rejected, a service tagged `cleverage.cache.adapter` without `code` fails the container compilation, `AdapterRegistry::addAdapter()` is removed and the service locator is a required argument of the `AdapterRegistry` constructor, and `GetTask`, `SetTask`, `AdapterRegistry` and `CleverAgeCacheProcessBundle` are `final` (see `UPGRADE.md`). Update documentation and tests.
 * [#84](https://github.com/cleverage/cache-process-bundle/issues/84) Drop the support of PHP 8.2 and Symfony 6.4: PHP 8.3 or later, Symfony 7.4 or 8.x and `cleverage/process-bundle` 6 are required, `symfony/polyfill-php83` is no longer required (see `UPGRADE.md`). Update documentation.
