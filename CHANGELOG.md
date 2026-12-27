@@ -1,6 +1,9 @@
 Latest
 ------
 
+### Changes
+* [#91](https://github.com/cleverage/cache-process-bundle/issues/91) `RegisterAdaptersPass` is `final`: it is `@internal`, so no backward compatibility was promised for extending it. `CleverAgeCacheProcessExtension`, the other class named in the issue, was already removed by [#86](https://github.com/cleverage/cache-process-bundle/issues/86).
+
 v3.0
 ------
 

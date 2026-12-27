@@ -32,7 +32,7 @@ use Symfony\Component\DependencyInjection\Reference;
  *
  * @internal
  */
-class RegisterAdaptersPass implements CompilerPassInterface
+final class RegisterAdaptersPass implements CompilerPassInterface
 {
     public function process(ContainerBuilder $container): void
     {
